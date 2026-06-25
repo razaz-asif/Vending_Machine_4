@@ -1,0 +1,149 @@
+module Vending_Machine_4(
+    input clk, rst, cancel,
+    input [1:0] coin, sel,        // coin = Rs5: 01; Rs10: 10 valid only ; sel = 01:A, sel = 10:B, sel = 11:C
+    output reg pr_A, pr_B, pr_C,  // A = Rs5, B = Rs10, C = Rs20 
+    output reg [2:0] change       // Rs5 = 001; Rs10 = 010; Rs15 = 011; Rs20 = 100;  
+    );
+    
+    parameter S0 = 3'b000;
+    parameter S5 = 3'b001;
+    parameter S10 = 3'b010;
+    parameter S15 = 3'b011;
+    parameter S20 = 3'b100;
+    
+    reg [2:0] current_state, next_state;
+    
+    // Sequential logic for state transition
+    always @(posedge clk or posedge rst)
+        begin
+            if(rst)
+                current_state <= S0;
+            else
+                current_state <= next_state;
+        end
+        
+    // Next State logic (Combinational)
+    always @(*)
+        begin
+            case (current_state)
+                S0: begin
+                        if (coin == 2'b01) next_state = S5;
+                        else if (coin == 2'b10) next_state = S10;
+                        else next_state = S0;
+                    end
+                    
+                S5: begin
+                        if (cancel) next_state = S0;
+                        else if (sel == 2'b01) next_state = S0;
+                        else if (coin == 2'b01) next_state = S10;
+                        else if (coin == 2'b10) next_state = S15;
+                        else next_state = S5;
+                    end
+                    
+                S10: begin
+                        if (cancel) next_state = S0;
+                        else if (sel == 2'b01 || sel == 2'b10) next_state = S0;
+                        else if (coin == 2'b01) next_state = S15;
+                        else if (coin == 2'b10) next_state = S20;
+                        else next_state = S10;
+                     end
+                     
+                S15: begin
+                        if (cancel) next_state = S0;
+                        else if (sel == 2'b01 || sel == 2'b10) next_state = S0;
+                        else if (coin == 2'b01) next_state = S20;
+                        else next_state = S15;
+                     end
+                     
+                S20: begin
+                        if (cancel) next_state = S0;
+                        else if (sel == 2'b01 || sel == 2'b10 || sel == 2'b11) next_state = S0;
+                        else next_state = S20;
+                     end
+                     
+                default: next_state = S0;     
+            endcase
+        end
+    
+    // Output Logic
+    always @(posedge clk or posedge rst)
+        begin
+            if(rst)
+                begin
+                    pr_A <= 1'b0;
+                    pr_B <= 1'b0;
+                    pr_C <= 1'b0;
+                    change <= 3'b000;          
+                end
+                
+            else
+                begin
+                    // Default
+                    pr_A <= 1'b0;
+                    pr_B <= 1'b0;
+                    pr_C <= 1'b0;
+                    change <= 3'b000;
+                
+                case (current_state)
+                    S5: begin
+                            if (cancel) change <= 3'b001;
+                            
+                            else if (sel == 2'b01)
+                                    begin
+                                        pr_A <= 1'b1;
+                                        change <= 3'b000;
+                                    end
+                        end
+                        
+                    S10: begin
+                            if (cancel) change <= 3'b010;
+                            else if(sel == 2'b01)
+                                begin
+                                    pr_A <= 1'b1;
+                                    change <= 3'b001;  // Rs5 change return
+                                end
+                             else if (sel == 2'b10)
+                                 begin
+                                    pr_B <= 1'b1;
+                                    change <= 3'b000;
+                                 end
+                          end
+                          
+                     S15: begin
+                            if(cancel) change <= 3'b011;
+                            else if(sel == 2'b01)
+                                begin
+                                    pr_A <= 1'b1;
+                                    change <= 3'b010;  // Rs10 change return
+                                end
+                            else if(sel == 2'b10)
+                                begin
+                                    pr_B <= 1'b1;
+                                    change <= 3'b001;  // Rs5 change return
+                                end
+                          end
+                          
+                     S20: begin
+                            if(cancel) change <= 3'b100;
+                            else if(sel == 2'b01)
+                                begin
+                                    pr_A <= 1'b1;
+                                    change <= 3'b011; // Rs15 change
+                                end
+                                
+                            else if (sel == 2'b10)
+                                begin
+                                    pr_B <= 1'b1;
+                                    change <= 3'b010; // Rs10 change
+                                end
+                                
+                            else if (sel == 2'b11)
+                                begin
+                                    pr_C <= 1'b1;
+                                    change <= 3'b000; // Rs0 change
+                                end
+                           end
+                  endcase
+             end  // else ka end hai ye  
+        end
+endmodule
