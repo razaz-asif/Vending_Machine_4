@@ -3,7 +3,7 @@
 This project implements a finite state machine (FSM) based vending machine controller in Verilog HDL. The machine accepts ₹5 and ₹10 coins, supports three different products, returns change when necessary, and allows transaction cancellation.
 
 ## Features
-- Two-process FSM architecture
+- Three-process FSM architecture
 - Supports ₹5 and ₹10 coin inputs
 - Three products:
   - Product A : ₹5
