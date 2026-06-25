@@ -1,0 +1,102 @@
+module stimuli();
+
+    reg clk, rst, cancel;
+    reg [1:0] coin, sel;
+
+    wire pr_A, pr_B, pr_C;
+    wire [2:0] change;
+
+    // Instantiate DUT
+    Vending_Machine_4 uut (
+        .clk(clk),
+        .rst(rst),
+        .cancel(cancel),
+        .coin(coin),
+        .sel(sel),
+        .pr_A(pr_A),
+        .pr_B(pr_B),
+        .pr_C(pr_C),
+        .change(change)
+        );
+
+    always #5 clk = ~clk;
+
+    initial 
+        begin
+            clk    = 0;
+            rst    = 1;
+            coin   = 2'b00;
+            sel    = 2'b00;
+            cancel = 1'b0;
+        
+            repeat(2) @(negedge clk); // wait for 2 negative edges of the clock
+            rst = 0;
+        
+        
+            // Test1 : Rs5 -> Product A
+            @(negedge clk) coin = 2'b01;
+            @(negedge clk) coin = 2'b00;
+            @(negedge clk) sel  = 2'b01;
+            @(negedge clk) sel  = 2'b00;
+        
+        
+            // Test2 : Rs10 -> Product A
+            @(negedge clk) coin = 2'b10;
+            @(negedge clk) coin = 2'b00;
+            @(negedge clk) sel  = 2'b01;
+            @(negedge clk) sel  = 2'b00;
+        
+
+            // Test3 : Rs10 -> Product B
+            @(negedge clk) coin = 2'b10;
+            @(negedge clk) coin = 2'b00;
+            @(negedge clk) sel  = 2'b10;
+            @(negedge clk) sel  = 2'b00;
+        
+
+            // Test4 : Rs10 + Rs5 -> Product B
+            @(negedge clk) coin = 2'b10;
+            @(negedge clk) coin = 2'b01;
+            @(negedge clk) coin = 2'b00;
+            @(negedge clk) sel  = 2'b10;
+            @(negedge clk) sel  = 2'b00;
+        
+
+            // Test5 : Rs10 + Rs10 -> Product C
+            @(negedge clk) coin = 2'b10;
+            @(negedge clk) coin = 2'b10;
+            @(negedge clk) coin = 2'b00;
+            @(negedge clk) sel  = 2'b11;
+            @(negedge clk) sel  = 2'b00;
+            
+            
+            // Test6 : Rs5 + Rs5 + Rs5 + Rs5 -> Product A
+            @(negedge clk) coin = 2'b01;
+            @(negedge clk) coin = 2'b01;
+            @(negedge clk) coin = 2'b01;
+            @(negedge clk) coin = 2'b01;
+            @(negedge clk) coin = 2'b00;
+            @(negedge clk) sel = 2'b01;
+            @(negedge clk) sel = 2'b00;
+            
+            // Test7 : Rs10 + Rs10 -> Product A
+            @(negedge clk) coin = 2'b10;
+            @(negedge clk) coin = 2'b10;
+            @(negedge clk) coin = 2'b00;
+            @(negedge clk) sel = 2'b01;
+            @(negedge clk) sel = 2'b00;
+        
+            // Test8 : Rs5 + Rs5 + Rs10 -> Cancel
+            @(negedge clk) coin   = 2'b01;
+            @(negedge clk) coin   = 2'b01;
+            @(negedge clk) coin   = 2'b10;
+            @(negedge clk) coin   = 2'b00;
+            @(negedge clk) cancel = 1'b1;
+            @(negedge clk) cancel = 1'b0;
+        
+            #50;
+            $stop;
+            $finish;
+        end
+
+endmodule
